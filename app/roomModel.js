@@ -75,7 +75,7 @@ export class RoomModel extends AbstractModel {
     this.inputEntity = null;
     // display frames, worker messages and worker **ticks** (from the frame
     // counter the worker posts) per second; the ticks are the game's clock
-    this.fps = {frames: 0, workerFrames: 0, ticks: 0, lastFrame: false, since: false};
+    this.fps = {loops: 0, ticks: 0, messageDraws: 0, loopDraws: 0, since: false, lastFrame: false};
     this.heldTaps = {};
   } // constructor
 
@@ -402,7 +402,6 @@ export class RoomModel extends AbstractModel {
     var data = event.data;
     switch (data.id) {
       case 'frame':
-        this.fps.workerFrames++;
         if (this.fps.lastFrame !== false && data.frame > this.fps.lastFrame) {
           this.fps.ticks += data.frame-this.fps.lastFrame;
         }
@@ -840,17 +839,18 @@ export class RoomModel extends AbstractModel {
     if (!this.fpsEntity) {
       return;
     }
-    this.fps.frames++;
+    this.fps.loops++;
     if (this.fps.since === false) {
       this.fps.since = timestamp;
       return;
     }
     var elapsed = timestamp-this.fps.since;
     if (elapsed >= 1000) {
-      this.fpsEntity.setText(Math.round(this.fps.frames*1000/elapsed)+'/'+Math.round(this.fps.workerFrames*1000/elapsed)+'/'+Math.round(this.fps.ticks*1000/elapsed)+' FPS');
-      this.fps.frames = 0;
-      this.fps.workerFrames = 0;
+      this.fpsEntity.setText(Math.round(this.fps.loops*1000/elapsed)+'/'+Math.round(this.fps.ticks*1000/elapsed)+'/'+Math.round(this.fps.messageDraws*1000/elapsed)+'/'+Math.round(this.fps.loopDraws*1000/elapsed)+' FPS');
+      this.fps.loops = 0;
       this.fps.ticks = 0;
+      this.fps.messageDraws = 0;
+      this.fps.loopDraws = 0;
       this.fps.since = timestamp;
     }
   } // updateFps
@@ -863,6 +863,7 @@ export class RoomModel extends AbstractModel {
     }
 
     this.updateFps(timestamp);
+    this.fps.loopDraws++;
     this.drawModel();
   } // loopModel
 
